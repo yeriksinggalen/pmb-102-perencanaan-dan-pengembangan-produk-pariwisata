@@ -148,3 +148,27 @@ footer{margin-top:40px;padding:24px 0;border-top:1px solid var(--line);color:var
   .model-results dd{padding:0 0 7px}
 }
 .model-fields>div{display:flex;flex-direction:column;justify-content:space-between}
+
+/* Nilai preset sudah tampil di grafik */
+.values-in-chart{display:none!important}
+
+/* Interpretasi per bagian */
+#interpretation{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+#interpretation h4{font:700 1rem/1.3 Georgia,serif;margin:0 0 8px;color:var(--ink)}
+#interpretation dl{display:grid;grid-template-columns:minmax(130px,190px) minmax(0,1fr);gap:0;margin:0}
+#interpretation dt,#interpretation dd{padding:8px 0;border-bottom:1px solid #eee6da}
+#interpretation dt{font-weight:750;padding-right:16px}
+#interpretation dd{margin:0}
+#interpretation dt:last-of-type,#interpretation dd:last-of-type{border-bottom:0}
+
+/* Kartu alur/perbandingan di grafik */
+.pmb-cards{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pmb-cards-compare{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.pmb-cards li{display:flex;gap:12px;align-items:flex-start;border:1px solid #d8e5e7;border-radius:10px;padding:10px 12px;background:#f7fafa}
+.pmb-cards strong{display:block;line-height:1.35}
+.pmb-cards span:not(.pmb-card-mark){display:block;font-size:.9rem;color:var(--muted);line-height:1.5}
+.pmb-card-mark{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:999px;color:#fff;font-size:.8rem;font-weight:800;margin-top:1px}
+.pmb-cards-compare .pmb-card-mark{width:10px;height:10px;margin-top:7px}
+.pmb-cards-alur li{position:relative}
+.pmb-cards-alur li:not(:last-child)::after{content:"";position:absolute;left:24px;bottom:-9px;height:10px;border-left:2px solid #c9d8da}
+@media(max-width:480px){#interpretation dl{grid-template-columns:1fr}#interpretation dt{border-bottom:0;padding-bottom:0}#interpretation dd{padding-top:2px}}

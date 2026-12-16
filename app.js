@@ -2,7 +2,7 @@ import {modules} from './modules.js';
 import {labs,validValue} from './calculators.js';
 import {interpretations} from './interpretations.js';
 import {caseImage,cover,contextCaption} from './imagery.js?v=visual1';
-import {renderVisualization} from './visualizations.js?v=rapi1';
+import {renderVisualization} from './visualizations.js?v=rapi2';
 import {guides} from './guide.js?v=visual1';
 const $=id=>document.getElementById(id);
 const option=$('choice'), nav=$('nav');
@@ -61,6 +61,14 @@ function showCompanions(num){
  }
  companions.append(list);
 }
+// Teks interpretasi berbentuk "Label: isi. Label: isi." ditampilkan sebagai daftar.
+function interpretationParts(text){
+  const parts=text.split(/(?:^|(?<=[.?!’]) )([A-Z][^.:?!]{2,48}): /).slice(1);
+  if(parts.length<4)return text?[element('p',text)]:[];
+  const list=element('dl','');
+  for(let i=0;i<parts.length;i+=2)list.append(element('dt',parts[i]),element('dd',parts[i+1].trim()));
+  return [element('h4','Catatan per bagian'),list];
+}
 const route=m=>'#p'+String(m.n).padStart(2,'0');
 const anchors=modules.map(m=>{
   const a=Object.assign(document.createElement('a'),{href:route(m),title:m.title});
@@ -81,7 +89,7 @@ function show(i){
   const target=$('preset-chart');
   target.replaceChildren();
   const chart=labs[m.n]?null:renderVisualization({module:m,variant:m.variants[option.selectedIndex]||m.variants[0]});
-  if(chart){target.append(chart);$('bars').className='compact-values';}
+  if(chart){target.append(chart);$('bars').className='compact-values'+(chart.pmbRows?'':' values-in-chart');}
   else {$('bars').className=labs[m.n]?'compact-values':'';}
   $('result').textContent=interpretation;
 }
@@ -111,8 +119,9 @@ function renderModel(num){
     }
     const result=model.run(values), list=node('dl','');
     for(const [k,v] of result.lines)list.append(node('dt',k),node('dd',v));
-    out.replaceChildren(list,node('p',result.note));
     const visual=renderVisualization({module:modules.find(m=>m.n===num),state:values,computed:result});
+    const shown=visual?.pmbRows&&result.lines.every(([k,v])=>visual.pmbRows.some(([l,t])=>l===k&&t===v));
+    out.replaceChildren(...(shown?[]:[list]),node('p',result.note));
     chartArea.replaceChildren(); if(visual)chartArea.append(visual);
   };
   for(const el of elements){el.addEventListener('input',update);el.addEventListener('change',update);}
@@ -135,7 +144,7 @@ function render(){
   $('instruction').textContent=m.instruction; $('choiceLabel').textContent='Pilih tampilan atau skenario';
   option.replaceChildren(...m.variants.map(v=>Object.assign(document.createElement('option'),{textContent:v[0]})));
   $('takeaway').textContent=m.takeaway;
-  $('interpretation').textContent=interpretations[m.n]||'';
+  $('interpretation').replaceChildren(...interpretationParts(interpretations[m.n]||''));
   $('interpretation').hidden=!interpretations[m.n];
   for(const [id,idx] of [['prev',active-1],['next',active+1]]){
     $(id).hidden=!modules[idx]; if(modules[idx]){$(id).href=route(modules[idx]);$(id+'-title').textContent=modules[idx].short;}
