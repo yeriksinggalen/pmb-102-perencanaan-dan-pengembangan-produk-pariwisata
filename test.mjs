@@ -28,3 +28,23 @@ for(const item of modules){
 }
 assert.equal(ids.get('next').hidden,true);
 console.log(modules.length+' routes and '+checks+' scenarios passed');
+
+import {labs,validValue} from './calculators.js';
+assert.deepEqual(Object.keys(labs).map(Number),[3,4,9,10,11,12,13,14,15]);
+for(const model of Object.values(labs)){
+  const defaults=Object.fromEntries(model.fields.map(f=>[f.key,f.value]));
+  assert.ok(model.fields.every(f=>validValue(f,f.value)));
+  const mutate=model.fields.flatMap(f=>f.options?f.options.map(([v])=>[f.key,v]):[[f.key,f.low],[f.key,f.high]]);
+  for(const [k,v] of mutate){const result=model.run({...defaults,[k]:v});assert.ok(result.note);assert.ok(!JSON.stringify(result).match(/NaN|Infinity/));}
+}
+const calc=(v,p,n,f=600000)=>labs[10].run({fixed:f,variable:v,price:p,participants:n}).lines;
+assert.deepEqual(calc(75000,150000,8).find(x=>x[0]==='Impas'),['Impas','Rp0']);
+assert.match(calc(75000,0,8).find(x=>x[0].startsWith('Margin'))[1],/Tidak terdefinisi/);
+assert.match(calc(75000,75000,8).at(-1)[1],/Tidak tercapai/);
+assert.match(calc(75000,70000,8).at(-1)[1],/Tidak tercapai/);
+assert.equal(validValue(labs[10].fields.at(-1),0),false);
+assert.equal(validValue(labs[10].fields.at(-1),-1),false);
+assert.equal(validValue(labs[9].fields.find(x=>x.key==='site'),-1),false);
+assert.match(labs[11].run({reach:1,details:2,bookings:1}).note,/Periksa data/);
+assert.match(labs[13].run({offered:0,booked:0,responded:0,satisfied:0,revisit:0}).lines[0][1],/Tidak terdefinisi/);
+console.log('9 configurable models and edge cases passed');
