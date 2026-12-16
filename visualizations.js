@@ -1,5 +1,5 @@
 const NS='http://www.w3.org/2000/svg';
-const C={ink:'#153947',muted:'#4c6571',border:'#d8e5e7',pale:'#f0f8f7',teal:'#08786d',blue:'#2456a7',orange:'#a14018',light:'#fdf4ec',white:'#fff'};
+const C={ink:'#153947',muted:'#4c6571',border:'#d8e5e7',pale:'#f0f8f7',teal:'#008573',blue:'#2456a7',orange:'#a14018',light:'#fdf4ec',white:'#fff'};
 const nums=new Intl.NumberFormat('id-ID',{maximumFractionDigits:1});
 const nf=v=>nums.format(v);
 const palette=[C.teal,C.blue,C.orange,'#78529e'];
@@ -41,7 +41,7 @@ function chart(title,labels,values,max,unit='',ticks=4,style='bars'){
   values.forEach((v,i)=>{
     const x=centers[i],y=base-clamp(v,0,max)*s,col=palette[i%palette.length];
     if(style==='line')svg.append(circ(x,y,7,C.white,{stroke:col,'stroke-width':4}));
-    else svg.append(rc(x-24,y,48,base-y,col,{rx:5}));
+    else{const bar=rc(x-24,y,48,base-y,col,{rx:4}),tip=shape('title');tip.textContent=labels[i]+': '+nf(v)+unit;bar.append(tip);svg.append(bar);}
     svg.append(tx(x,Math.max(y-8,15),nf(v),{'text-anchor':'middle','font-size':16,'font-weight':700}));
     wrap(svg,x,base+22,labels[i],values.length>=4?12:16,{'text-anchor':'middle','font-size':14,fill:C.muted});
   });
@@ -55,7 +55,7 @@ function radar(vals){
   labels.forEach((name,i)=>{const [x,y]=pt(i,r);const [lx,ly]=pt(i,r+19);svg.append(line(cx,cy,x,y,C.border));svg.append(tx(lx,ly+5,name,{'text-anchor':i===1?'start':i===3?'end':'middle','font-size':15,'font-weight':700}));});
   svg.append(shape('polygon',{points:vals.map((v,i)=>pt(i,r*v/5).join(',')).join(' '),fill:C.teal,'fill-opacity':.24,stroke:C.teal,'stroke-width':3}));
   vals.forEach((v,i)=>{const [x,y]=pt(i,r*v/5);svg.append(circ(x,y,5,palette[i]));});
-  notes(fig,labels.map((x,i)=>[x+': '+nf(vals[i])+'/5',palette[i]]));para(fig,'Skala penilaian skenario: 0–5, bukan nilai mahasiswa.');return fig;
+  para(fig,'Skala penilaian skenario: 0–5, bukan nilai mahasiswa.');return fig;
 }
 function timeline(v){
   const seg=[v.activity,v.transfer,v.buffer],labels=['Interpretasi','Perpindahan','Jeda/cadangan'],total=seg.reduce((a,b)=>a+b,0),cap=[v.site,v.guides*v.guideMax,v.transport],max=Math.max(total,v.window,1),avail=Math.min(...cap);let x=25;
@@ -82,7 +82,7 @@ function breakEven(v){
   svg.append(path(`M66,${y(0)} L474,${y(v.price*xMax)}`,C.teal,4,{'stroke-dasharray':'8 4'}));
   svg.append(circ(plotX,y(v.fixed+v.variable*v.participants),5,C.orange,{stroke:C.white,'stroke-width':2}),circ(plotX,y(v.price*v.participants),5,C.teal,{stroke:C.white,'stroke-width':2}));
   if(showBep){const px=x(raw),py=y(v.price*raw);svg.append(circ(px,py,6,C.ink,{stroke:C.white,'stroke-width':2}),tx(clamp(px-12,105,408),clamp(py-14,44,216),'BEP '+nf(raw),{'text-anchor':'end','font-weight':700,'font-size':14}));}
-  notes(fig,[['Garis biaya total',C.orange],['Garis pendapatan',C.teal],['Garis putus: rencana peserta',C.muted]]);
+  notes(fig,[['Garis biaya total',C.orange],['Garis pendapatan',C.teal],['Garis vertikal: rencana peserta',C.muted]]);
   para(fig,raw===null?(con===0&&v.fixed===0?'Kedua garis berimpit: biaya dan pendapatan setara untuk setiap jumlah peserta.':'Tidak ada titik impas pada harga dan biaya yang dipilih.'):(showBep?'Titik potong teoretis '+nf(raw)+'. Ambang peserta bulat: '+nf(Math.max(1,Math.ceil(raw)))+'.':'Titik impas berada di luar area grafik: '+nf(Math.ceil(raw))+' peserta.'));return fig;
 }
 function funnel(v){
@@ -105,7 +105,7 @@ function cards(title,rows,layout='alur'){
  const cap=el('figcaption',title);Object.assign(cap.style,{fontWeight:'700',color:C.ink,marginBottom:'.55rem'});
  const list=el(layout==='compare'?'ul':'ol');list.className='pmb-cards pmb-cards-'+layout;
  rows.forEach(([l,t],i)=>{const li=el('li'),mark=el('span',layout==='compare'?'':String(i+1));mark.className='pmb-card-mark';mark.style.background=palette[i%palette.length];
-  const body=el('div');body.append(el('strong',l),el('span',t));li.append(mark,body);list.append(li);});
+  const body=el('div');body.append(el('strong',l.charAt(0).toUpperCase()+l.slice(1)),el('span',t));li.append(mark,body);list.append(li);});
  fig.append(cap,list);return fig;
 }
 function cycle(stage){

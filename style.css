@@ -172,3 +172,46 @@ footer{margin-top:40px;padding:24px 0;border-top:1px solid var(--line);color:var
 .pmb-cards-alur li{position:relative}
 .pmb-cards-alur li:not(:last-child)::after{content:"";position:absolute;left:24px;bottom:-9px;height:10px;border-left:2px solid #c9d8da}
 @media(max-width:480px){#interpretation dl{grid-template-columns:1fr}#interpretation dt{border-bottom:0;padding-bottom:0}#interpretation dd{padding-top:2px}}
+
+/* Kalkulator interaktif: asumsi → hasil */
+#model{padding:0;overflow:hidden}
+.model-head{padding:clamp(18px,3vw,28px) clamp(18px,3vw,28px) 6px}
+.model-head .badge{color:var(--teal)}
+.model-links{margin:0 clamp(18px,3vw,28px) 10px;padding-left:18px;font-size:.9rem}
+.model-inputs{margin:8px clamp(18px,3vw,28px) 0;border:1px solid var(--line);border-radius:12px;background:#faf7f1}
+.model-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.model-bar h4,.model-subhead{margin:0;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+.model-reset{border:1px solid #b9c6c1;background:#fff;color:var(--ink);border-radius:999px;padding:5px 14px;font-size:.82rem;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
+.model-reset:hover{background:#f1f5f2;border-color:var(--teal)}
+.model-reset:focus-visible{outline:3px solid #326e70;outline-offset:2px}
+.model-inputs .model-fields{margin:0;padding:14px;background:none;border:0;border-radius:0;gap:14px 16px}
+.model-field{display:flex;flex-direction:column}
+.model-field label{flex:1;font-size:.82rem;color:#2b4a4c}
+.input-unit{display:flex;align-items:stretch;border:1px solid #9aaba4;border-radius:8px;background:#fff;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.input-unit:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px #2f6f6b26}
+.input-unit span{display:flex;align-items:center;padding:0 10px;background:#f1ede5;color:var(--muted);font-size:.82rem;font-weight:700}
+.model-fields .input-unit input{border:0;border-radius:0;box-shadow:none;min-width:0}
+.model-fields input{font-variant-numeric:tabular-nums}
+.model-fields input[aria-invalid="true"],.input-unit:has(input[aria-invalid="true"]){border-color:#b3261e;box-shadow:0 0 0 3px #b3261e1f}
+.field-hint{min-height:1.2em;margin-top:3px;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.model-subhead{margin:22px clamp(18px,3vw,28px) 10px}
+.model-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr));gap:10px;margin:0 clamp(18px,3vw,28px)}
+.kpi{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;border-top:3px solid var(--teal)}
+.kpi span{font-size:.78rem;line-height:1.35;color:var(--muted);font-weight:600}
+.kpi strong{font-size:1.22rem;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi-warn{border-top-color:#b3561e;background:#fffaf4}
+.kpi-warn strong::before{content:"⚠ ";font-size:.85em;color:#b3561e}
+.model-chart{margin:14px clamp(18px,3vw,28px) 0}
+.model-chart:empty{display:none}
+.input-unit input{min-height:40px!important}
+.kpi{justify-content:space-between}
+#model .model-results{margin:0 clamp(18px,3vw,28px) clamp(18px,3vw,28px)}
+.model-results.is-error{background:#fdf0ee;border-color:#efc9c3;color:#7a1f16}
+.model-note{position:relative;padding-left:22px!important}
+.model-note::before{content:"i";position:absolute;left:0;top:.15em;display:grid;place-items:center;width:16px;height:16px;border-radius:999px;background:var(--teal);color:#fff;font:700 .68rem/1 Georgia,serif}
+.model-results:has(dl) .model-note{margin-top:10px}
+
+/* Skenario contoh */
+.simulation#simulasi .notice{margin-bottom:16px}
+#choiceLabel{font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+@media(min-width:640px){.model-field:has(select){grid-column:span 2}}

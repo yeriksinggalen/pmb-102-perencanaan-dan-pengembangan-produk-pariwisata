@@ -2,7 +2,7 @@ import {modules} from './modules.js';
 import {labs,validValue} from './calculators.js';
 import {interpretations} from './interpretations.js';
 import {caseImage,cover,contextCaption} from './imagery.js?v=visual1';
-import {renderVisualization} from './visualizations.js?v=rapi2';
+import {renderVisualization} from './visualizations.js?v=rapi3';
 import {guides} from './guide.js?v=visual1';
 const $=id=>document.getElementById(id);
 const option=$('choice'), nav=$('nav');
@@ -93,41 +93,71 @@ function show(i){
   else {$('bars').className=labs[m.n]?'compact-values':'';}
   $('result').textContent=interpretation;
 }
+const rupiah=new Intl.NumberFormat('id-ID');
+// Satuan diambil dari label, misalnya "Biaya tetap (Rp)" atau "Durasi (menit)".
+const unitOf=label=>/\(Rp\)/.test(label)?['Rp','prefix']:/\(menit\)/.test(label)?['menit','suffix']:null;
+const shortValue=v=>String(v).length<=30;
+const warnValue=v=>/^-|belum|tidak|kurang|rugi|melampaui/i.test(String(v));
 function renderModel(num){
   const panel=$('model'), model=labs[num];
   panel.replaceChildren(); panel.hidden=!model; if(!model)return;
   const node=(tag,txt)=>Object.assign(document.createElement(tag),{textContent:txt});
-  const h=node('h3',model.title), d=node('p',model.help), grid=node('div',''), out=node('div',''), chartArea=node('div','');
-  grid.className='model-fields'; out.className='model-results';out.setAttribute('aria-live','polite');
+  const head=node('div',''), tag=node('p','Kalkulator interaktif'), h=node('h3',model.title), d=node('p',model.help);
+  head.className='model-head';tag.className='badge';head.append(tag,h,d);
+  const inputsBox=node('div',''), inputsBar=node('div',''), grid=node('div',''), reset=node('button','Atur ulang ke contoh');
+  inputsBox.className='model-inputs';inputsBar.className='model-bar';grid.className='model-fields';
+  reset.type='button';reset.className='model-reset';
+  inputsBar.append(node('h4','Asumsi'),reset);inputsBox.append(inputsBar,grid);
+  const kpis=node('div',''), chartArea=node('div',''), out=node('div','');
+  kpis.className='model-kpis';chartArea.className='model-chart';kpis.setAttribute('aria-live','polite');
+  out.className='model-results';
+  const hints=[];
   const elements=model.fields.map(f=>{
-    const container=node('div',''), id='model-'+f.key, label=node('label',f.label);
-    label.setAttribute('for',id);
+    const container=node('div',''), id='model-'+f.key, label=node('label',f.label), unit=unitOf(f.label);
+    container.className='model-field';label.setAttribute('for',id);
     const input=document.createElement(f.options?'select':'input');input.id=id;
     if(f.options){for(const [value,name] of f.options)input.append(Object.assign(node('option',name),{value}));}
     else {input.type='number';input.inputMode='numeric';input.min=f.low;input.max=f.high;input.step=f.step;input.required=true;}
-    input.value=f.value;container.append(label,input);grid.append(container);return input;
+    input.value=f.value;
+    let control=input;
+    if(unit){control=node('div','');control.className='input-unit input-'+unit[1];const u=node('span',unit[0]);u.setAttribute('aria-hidden','true');unit[1]==='prefix'?control.append(u,input):control.append(input,u);}
+    const hint=node('small','');hint.className='field-hint';hint.id=id+'-hint';input.setAttribute('aria-describedby',hint.id);
+    hints.push([f,hint,input,unit]);
+    container.append(label,control,hint);grid.append(container);return input;
   });
   const update=()=>{
-    const values={};
+    const values={};let bad=null;
     for(const [i,f] of model.fields.entries()){
-      const raw=elements[i].value, v=f.options?raw:Number(raw);
-      if(raw===''||!validValue(f,v)){
-        out.replaceChildren(node('p',f.label+': masukkan nilai dalam batas yang ditampilkan.'));chartArea.replaceChildren();
-        return;
-      }
-      values[f.key]=v;
+      const raw=elements[i].value, v=f.options?raw:Number(raw), ok=raw!==''&&validValue(f,v), [,hint,input,unit]=hints[i];
+      input.setAttribute('aria-invalid',ok?'false':'true');
+      if(!f.options)hint.textContent=!ok?'Isi '+rupiah.format(f.low)+'–'+rupiah.format(f.high):unit?.[0]==='Rp'?'Rp'+rupiah.format(v):'';
+      if(!ok&&!bad)bad=f;else if(ok)values[f.key]=v;
     }
+    if(bad){
+      kpis.replaceChildren();out.replaceChildren(node('p',bad.label+': masukkan nilai dalam batas yang ditampilkan.'));out.className='model-results is-error';chartArea.replaceChildren();
+      return;
+    }
+    out.className='model-results';
     const result=model.run(values), list=node('dl','');
-    for(const [k,v] of result.lines)list.append(node('dt',k),node('dd',v));
     const visual=renderVisualization({module:modules.find(m=>m.n===num),state:values,computed:result});
     const shown=visual?.pmbRows&&result.lines.every(([k,v])=>visual.pmbRows.some(([l,t])=>l===k&&t===v));
-    out.replaceChildren(...(shown?[]:[list]),node('p',result.note));
+    const tiles=[];
+    for(const [k,v] of result.lines){
+      if(shown)continue;
+      if(shortValue(v)){const t=node('div','');t.className='kpi'+(warnValue(v)?' kpi-warn':'');t.append(node('span',k),node('strong',v));tiles.push(t);}
+      else list.append(node('dt',k),node('dd',v));
+    }
+    kpis.replaceChildren(...tiles);kpis.hidden=!tiles.length;
+    const note=node('p',result.note);note.className='model-note';
+    out.replaceChildren(...(list.children.length?[list]:[]),note);
     chartArea.replaceChildren(); if(visual)chartArea.append(visual);
   };
   for(const el of elements){el.addEventListener('input',update);el.addEventListener('change',update);}
-  panel.append(h,d);
-  if(model.links){const list=node('ul','');for(const [text,href] of model.links){const item=node('li','');item.append(Object.assign(node('a',text),{href,target:'_blank',rel:'noopener'}));list.append(item);}panel.append(list);}
-  panel.append(grid,chartArea,out);update();
+  reset.addEventListener('click',()=>{model.fields.forEach((f,i)=>{elements[i].value=f.value;});update();});
+  panel.append(head);
+  if(model.links){const list=node('ul','');list.className='model-links';for(const [text,href] of model.links){const item=node('li','');item.append(Object.assign(node('a',text+' ↗'),{href,target:'_blank',rel:'noopener'}));list.append(item);}panel.append(list);}
+  const resultsHead=node('h4','Hasil');resultsHead.className='model-subhead';
+  panel.append(inputsBox,resultsHead,kpis,chartArea,out);update();
 }
 let active=0, first=true;
 function render(){
