@@ -29,6 +29,37 @@ function chapterGuide(num){
  box.append(label,element('h3','Di bab ini'),story,list,jump);
  watch.append(element('h3','Yang perlu diperhatikan'),element('p',guide.watch));
 }
+const projectCatalog={
+ tourdev:{name:'TourDev',url:'https://yeriksinggalen.github.io/karya-inovasi/tourdev/',info:'Perancangan paket wisata dan simulasi kelayakan biaya.'},
+ tourism360:{name:'Tourism360',url:'https://yeriksinggalen.github.io/karya-inovasi/tourism360/',info:'Reservasi dan pengaturan kuota kunjungan.'},
+ tourcom:{name:'TourCom',url:'https://yeriksinggalen.github.io/karya-inovasi/tourcom/',info:'Promosi destinasi dan pengukuran kinerja kampanye.'}
+};
+const recommendedProject={
+ 1:['tourdev','Lihat bagian Aplikasi lengkap: ikuti alur dari segmen pasar dan rancangan perjalanan sampai paket wisata. Kalkulator titik impas dapat dicoba pada Pertemuan 10.'],
+ 9:['tourism360','Bandingkan kuota kunjungan dengan jumlah peserta dalam itinerary. Perhatikan apa yang berubah ketika kapasitas dibatasi.'],
+ 10:['tourdev','Ubah harga dan biaya paket untuk melihat kapan pendapatan mulai menutup biaya penyelenggaraan.'],
+ 11:['tourcom','Coba bandingkan kinerja promosi saat jumlah tayangan, klik, atau anggaran berubah.']
+};
+const companions=$('website-pendamping');
+function showCompanions(num){
+ const title=element('h3','Pilihan website pendamping');title.id='website-pendamping-title';
+ companions.replaceChildren(title,element('p','Opsional. Pilih website yang ingin dieksplorasi sebagai pembanding. Simulasi PMB 102 di atas tetap bisa digunakan. Website pendamping memakai data contoh.'));
+ const focus=recommendedProject[num];
+ if(focus){
+  const [key,task]=focus, project=projectCatalog[key];
+  const row=element('p','');
+  row.append(element('strong','Disarankan untuk pertemuan ini: '),Object.assign(element('a','Buka '+project.name+' ↗'),{href:project.url,target:'_blank',rel:'noopener'}));
+  companions.append(row,element('p',task));
+ }
+ const list=element('ul','');
+ for(const [key,project] of Object.entries(projectCatalog)){
+  if(focus&&focus[0]===key)continue;
+  const item=element('li','');
+  item.append(Object.assign(element('a','Buka '+project.name+' ↗'),{href:project.url,target:'_blank',rel:'noopener'}),element('span',' — '+project.info));
+  list.append(item);
+ }
+ companions.append(list);
+}
 const route=m=>'#p'+String(m.n).padStart(2,'0');
 const anchors=modules.map(m=>Object.assign(document.createElement('a'),{href:route(m),textContent:String(m.n).padStart(2,'0')+' · '+m.short}));
 nav.append(...anchors);
@@ -103,6 +134,7 @@ function render(){
   }
   show(active);
   renderModel(m.n);
+  showCompanions(m.n);
 }
 option.addEventListener('change',()=>show(active));
 window.addEventListener('hashchange',()=>{if(location.hash==='#lab'||location.hash==='#simulasi')return;render();$('lab').scrollIntoView({block:'start'});});

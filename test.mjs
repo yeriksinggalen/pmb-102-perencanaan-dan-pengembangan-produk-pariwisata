@@ -19,6 +19,13 @@ for(const item of modules){
   location.hash='#p'+String(item.n).padStart(2,'0');window.events.hashchange();
   assert.equal(ids.get('title').textContent,item.title);
   assert.match(ids.get('source').href,/^https:/);
+  const findLinks=node=>[...(node.href?[node]:[]),...node.children.flatMap(findLinks)];
+  const choices=findLinks(ids.get('website-pendamping'));
+  assert.equal(choices.length,3);
+  assert.deepEqual(choices.map(a=>a.href.split('/').at(-2)).sort(),['tourcom','tourdev','tourism360']);
+  assert.ok(choices.every(a=>a.rel==='noopener'&&a.target==='_blank'));
+  const recommendation={1:'tourdev',9:'tourism360',10:'tourdev',11:'tourcom'}[item.n];
+  if(recommendation) assert.equal(choices[0].href.split('/').at(-2),recommendation);
   for(const [i,v] of item.variants.entries()){
     const choice=ids.get('choice');choice.selectedIndex=i;choice.events.change();
     assert.equal(ids.get('result').textContent,v[2]);
@@ -27,7 +34,7 @@ for(const item of modules){
   }
 }
 assert.equal(ids.get('next').hidden,true);
-console.log(modules.length+' routes and '+checks+' scenarios passed');
+console.log(modules.length+' routes with companion sites and '+checks+' scenarios passed');
 
 import {labs,validValue} from './calculators.js';
 assert.deepEqual(Object.keys(labs).map(Number),[3,4,9,10,11,12,13,14,15]);
