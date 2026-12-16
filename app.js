@@ -1,8 +1,34 @@
 import {modules} from './modules.js';
 import {labs,validValue} from './calculators.js';
 import {interpretations} from './interpretations.js';
+import {caseImage,cover,contextCaption} from './imagery.js?v=visual1';
+import {renderVisualization} from './visualizations.js?v=visual1';
+import {guides} from './guide.js?v=visual1';
 const $=id=>document.getElementById(id);
 const option=$('choice'), nav=$('nav');
+const element=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+function showPhoto(prefix,meta,copy) {
+ const panel=$(prefix+'-figure'), img=$(prefix+'-img'), cap=$(prefix+'-credit');
+ if(!meta){panel.hidden=true;return;}
+ img.alt=meta.alt;
+ if(img.getAttribute?.('src')!==meta.src){img.src=meta.src;img.srcset=meta.small+' 680w, '+meta.src+' 1200w';img.sizes=prefix==='hero'?'(max-width: 780px) calc(100vw - 32px), min(45vw, 550px)':'(max-width: 780px) calc(100vw - 64px), min(66vw, 880px)';}
+ const source=Object.assign(element('a','Foto: '+meta.author),{href:meta.source,target:'_blank',rel:'noopener'});
+ const license=Object.assign(element('a',meta.license),{href:meta.licenseLink,target:'_blank',rel:'noopener'});
+ cap.replaceChildren(element('span',copy||meta.caption),element('span',' '),source,element('span',' · '),license,element('span',' · gambar diperkecil dan dipangkas pada tampilan.'));
+ panel.hidden=false;
+}
+function chapterGuide(num){
+ const guide=guides[num], box=$('guide'), watch=$('watch'); box.hidden=watch.hidden=!guide;
+ box.replaceChildren();watch.replaceChildren();if(!guide)return;
+ const story=element('p',guide.scene);story.className='story-lead';
+ const label=element('p','JEJAK HERITAGE KOTA LAMA · CERITA SIMULASI');label.className='badge';
+ const list=element('dl','');
+ list.append(element('dt','Yang dipelajari'),element('dd',guide.learn),element('dt','Cara mencoba'),element('dd',guide.try));
+ const jump=Object.assign(element('a','Langsung ke simulasi ↓'),{href:'#simulasi',className:'source-link'});
+ jump.addEventListener('click',e=>{e.preventDefault();$('simulasi').scrollIntoView({block:'start'});});
+ box.append(label,element('h3','Di bab ini'),story,list,jump);
+ watch.append(element('h3','Yang perlu diperhatikan'),element('p',guide.watch));
+}
 const route=m=>'#p'+String(m.n).padStart(2,'0');
 const anchors=modules.map(m=>Object.assign(document.createElement('a'),{href:route(m),textContent:String(m.n).padStart(2,'0')+' · '+m.short}));
 nav.append(...anchors);
@@ -16,13 +42,18 @@ function show(i){
     track.append(bar); row.append(label,track); return row;
   });
   $('bars').replaceChildren(...bars);
+  const target=$('preset-chart');
+  target.replaceChildren();
+  const chart=labs[m.n]?null:renderVisualization({module:m,variant:m.variants[option.selectedIndex]||m.variants[0]});
+  if(chart){target.append(chart);$('bars').className='compact-values';}
+  else {$('bars').className=labs[m.n]?'compact-values':'';}
   $('result').textContent=interpretation;
 }
 function renderModel(num){
   const panel=$('model'), model=labs[num];
   panel.replaceChildren(); panel.hidden=!model; if(!model)return;
   const node=(tag,txt)=>Object.assign(document.createElement(tag),{textContent:txt});
-  const h=node('h3',model.title), d=node('p',model.help), grid=node('div',''), out=node('div','');
+  const h=node('h3',model.title), d=node('p',model.help), grid=node('div',''), out=node('div',''), chartArea=node('div','');
   grid.className='model-fields'; out.className='model-results';out.setAttribute('aria-live','polite');
   const elements=model.fields.map(f=>{
     const container=node('div',''), id='model-'+f.key, label=node('label',f.label);
@@ -37,7 +68,7 @@ function renderModel(num){
     for(const [i,f] of model.fields.entries()){
       const raw=elements[i].value, v=f.options?raw:Number(raw);
       if(raw===''||!validValue(f,v)){
-        out.replaceChildren(node('p',f.label+': masukkan nilai dalam batas yang ditampilkan.'));
+        out.replaceChildren(node('p',f.label+': masukkan nilai dalam batas yang ditampilkan.'));chartArea.replaceChildren();
         return;
       }
       values[f.key]=v;
@@ -45,11 +76,13 @@ function renderModel(num){
     const result=model.run(values), list=node('dl','');
     for(const [k,v] of result.lines)list.append(node('dt',k),node('dd',v));
     out.replaceChildren(list,node('p',result.note));
+    const visual=renderVisualization({module:modules.find(m=>m.n===num),state:values,computed:result});
+    chartArea.replaceChildren(); if(visual)chartArea.append(visual);
   };
   for(const el of elements){el.addEventListener('input',update);el.addEventListener('change',update);}
   panel.append(h,d);
   if(model.links){const list=node('ul','');for(const [text,href] of model.links){const item=node('li','');item.append(Object.assign(node('a',text),{href,target:'_blank',rel:'noopener'}));list.append(item);}panel.append(list);}
-  panel.append(grid,out);update();
+  panel.append(grid,chartArea,out);update();
 }
 let active=0;
 function render(){
@@ -58,6 +91,7 @@ function render(){
   anchors.forEach((a,i)=>i===active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('label').textContent='Pertemuan '+String(m.n).padStart(2,'0');
   $('title').textContent=m.title; document.title='P'+String(m.n).padStart(2,'0')+' · '+m.title+' | PMB 102';
+  chapterGuide(m.n);showPhoto('case',caseImage[m.n],contextCaption[m.n]);
   $('context').textContent=m.context; $('source').href=m.url; $('source').textContent='Buka sumber asli ↗';
   $('instruction').textContent=m.instruction; $('choiceLabel').textContent='Pilih tampilan atau skenario';
   option.replaceChildren(...m.variants.map(v=>Object.assign(document.createElement('option'),{textContent:v[0]})));
@@ -71,5 +105,7 @@ function render(){
   renderModel(m.n);
 }
 option.addEventListener('change',()=>show(active));
-window.addEventListener('hashchange',()=>{if(location.hash==='#lab')return;render();$('lab').scrollIntoView({block:'start'});});
+window.addEventListener('hashchange',()=>{if(location.hash==='#lab'||location.hash==='#simulasi')return;render();$('lab').scrollIntoView({block:'start'});});
+$('hero-jump').addEventListener('click',e=>{e.preventDefault();$('lab').scrollIntoView({block:'start'});});
+showPhoto('hero',cover);
 render();

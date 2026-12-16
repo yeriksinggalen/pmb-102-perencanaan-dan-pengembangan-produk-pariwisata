@@ -9,7 +9,7 @@ addEventListener(k,v){this.events[k]=v;}
 scrollIntoView(){}
 }
 const ids=new Map();
-globalThis.document={getElementById:k=>{if(!ids.has(k))ids.set(k,new E());return ids.get(k);},createElement:()=>new E()};
+globalThis.document={getElementById:k=>{if(!ids.has(k))ids.set(k,new E());return ids.get(k);},createElement:()=>new E(),createElementNS:()=>new E()};
 globalThis.location={hash:'#p01'};
 globalThis.window=new E();
 await import('./app.js');
@@ -48,3 +48,24 @@ assert.equal(validValue(labs[9].fields.find(x=>x.key==='site'),-1),false);
 assert.match(labs[11].run({reach:1,details:2,bookings:1}).note,/Periksa data/);
 assert.match(labs[13].run({offered:0,booked:0,responded:0,satisfied:0,revisit:0}).lines[0][1],/Tidak terdefinisi/);
 console.log('9 configurable models and edge cases passed');
+
+import {caseImage,cover} from './imagery.js';
+import {guides} from './guide.js';
+import {renderVisualization} from './visualizations.js';
+import {existsSync} from 'node:fs';
+assert.ok(existsSync(new URL(cover.src,import.meta.url)));
+assert.equal(Object.keys(guides).length,14);
+for(const m of modules){
+  assert.ok(guides[m.n]?.scene&&guides[m.n].learn&&guides[m.n].try&&guides[m.n].watch);
+  const photo=caseImage[m.n];
+  assert.ok(photo?.alt&&photo.author&&photo.licenseLink.startsWith('https'));
+  for(const src of [photo.src,photo.small])assert.ok(existsSync(new URL(src,import.meta.url)));
+  const model=labs[m.n];
+  let chart;
+  if(model){
+    const state=Object.fromEntries(model.fields.map(x=>[x.key,x.value]));
+    chart=renderVisualization({module:m,state,computed:model.run(state)});
+  }else chart=renderVisualization({module:m,variant:m.variants[0]});
+  assert.ok(chart?.children.length>=2,'Chart is missing for P'+m.n);
+}
+console.log('14 narrative guides, licensed photo sets and charts passed');
