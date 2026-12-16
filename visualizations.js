@@ -18,7 +18,7 @@ function canvas(title,desc,w,h){
   const id='pmb-viz-'+(++seq);
   const cap=el('figcaption',title);cap.id=id;Object.assign(cap.style,{fontWeight:'700',color:C.ink,marginBottom:'.35rem'});
   const svg=shape('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-labelledby':id+' '+id+'-desc',preserveAspectRatio:'xMidYMid meet'});
-  Object.assign(svg.style,{display:'block',width:'100%',height:'auto',maxWidth:'760px',margin:'auto'});
+  Object.assign(svg.style,{display:'block',width:'100%',height:'auto',maxWidth:'620px',margin:'auto'});
   const d=shape('desc',{id:id+'-desc'});d.textContent=desc;svg.append(d);
   fig.append(cap,svg);
   return{fig,svg};
@@ -81,7 +81,7 @@ function breakEven(v){
   svg.append(path(`M66,${y(v.fixed)} L474,${y(v.fixed+v.variable*xMax)}`,C.orange,4));
   svg.append(path(`M66,${y(0)} L474,${y(v.price*xMax)}`,C.teal,4,{'stroke-dasharray':'8 4'}));
   svg.append(circ(plotX,y(v.fixed+v.variable*v.participants),5,C.orange,{stroke:C.white,'stroke-width':2}),circ(plotX,y(v.price*v.participants),5,C.teal,{stroke:C.white,'stroke-width':2}));
-  if(showBep){const px=x(raw),py=y(v.price*raw);svg.append(circ(px,py,6,C.ink,{stroke:C.white,'stroke-width':2}),tx(clamp(px+15,105,408),clamp(py-10,44,216),'BEP '+nf(raw),{'font-weight':700,'font-size':14}));}
+  if(showBep){const px=x(raw),py=y(v.price*raw);svg.append(circ(px,py,6,C.ink,{stroke:C.white,'stroke-width':2}),tx(clamp(px-12,105,408),clamp(py-14,44,216),'BEP '+nf(raw),{'text-anchor':'end','font-weight':700,'font-size':14}));}
   notes(fig,[['Biaya: '+fmtRp(v.fixed+v.variable*v.participants),C.orange],['Pendapatan: '+fmtRp(v.price*v.participants),C.teal],['Rencana: '+nf(v.participants)+' peserta',C.muted]]);
   para(fig,raw===null?(con===0&&v.fixed===0?'Kedua garis berimpit: biaya dan pendapatan setara untuk setiap jumlah peserta.':'Tidak ada titik impas pada harga dan biaya yang dipilih.'):(showBep?'Titik potong teoretis '+nf(raw)+'. Ambang peserta bulat: '+nf(Math.max(1,Math.ceil(raw)))+'.':'Titik impas berada di luar area grafik: '+nf(Math.ceil(raw))+' peserta.'));return fig;
 }

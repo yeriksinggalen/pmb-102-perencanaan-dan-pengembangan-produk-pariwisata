@@ -2,7 +2,7 @@ import {modules} from './modules.js';
 import {labs,validValue} from './calculators.js';
 import {interpretations} from './interpretations.js';
 import {caseImage,cover,contextCaption} from './imagery.js?v=visual1';
-import {renderVisualization} from './visualizations.js?v=visual1';
+import {renderVisualization} from './visualizations.js?v=rapi1';
 import {guides} from './guide.js?v=visual1';
 const $=id=>document.getElementById(id);
 const option=$('choice'), nav=$('nav');
@@ -47,21 +47,26 @@ function showCompanions(num){
  const focus=recommendedProject[num];
  if(focus){
   const [key,task]=focus, project=projectCatalog[key];
-  const row=element('p','');
-  row.append(element('strong','Disarankan untuk pertemuan ini: '),Object.assign(element('a','Buka '+project.name+' ↗'),{href:project.url,target:'_blank',rel:'noopener'}));
-  companions.append(row,element('p',task));
+  const card=element('div','');card.className='companion-pick';
+  const tag=element('p','Disarankan untuk pertemuan ini');tag.className='badge';
+  card.append(tag,Object.assign(element('a','Buka '+project.name+' ↗'),{href:project.url,target:'_blank',rel:'noopener',className:'companion-main'}),element('p',task));
+  companions.append(card);
  }
- const list=element('ul','');
+ const list=element('ul','');list.className='companion-list';
  for(const [key,project] of Object.entries(projectCatalog)){
   if(focus&&focus[0]===key)continue;
   const item=element('li','');
-  item.append(Object.assign(element('a','Buka '+project.name+' ↗'),{href:project.url,target:'_blank',rel:'noopener'}),element('span',' — '+project.info));
+  item.append(Object.assign(element('a','Buka '+project.name+' ↗'),{href:project.url,target:'_blank',rel:'noopener'}),element('span',project.info));
   list.append(item);
  }
  companions.append(list);
 }
 const route=m=>'#p'+String(m.n).padStart(2,'0');
-const anchors=modules.map(m=>Object.assign(document.createElement('a'),{href:route(m),textContent:String(m.n).padStart(2,'0')+' · '+m.short}));
+const anchors=modules.map(m=>{
+  const a=Object.assign(document.createElement('a'),{href:route(m),title:m.title});
+  const num=element('span',String(m.n).padStart(2,'0'));num.className='nav-num';
+  a.append(num,element('span',m.short));return a;
+});
 nav.append(...anchors);
 function show(i){
   const m=modules[i], [name,values,interpretation,min=0,max=(m.unit==='/100'||m.unit==='%'?100:Math.max(...m.variants.flatMap(v=>v[1])))]=m.variants[option.selectedIndex]||m.variants[0];
@@ -115,12 +120,15 @@ function renderModel(num){
   if(model.links){const list=node('ul','');for(const [text,href] of model.links){const item=node('li','');item.append(Object.assign(node('a',text),{href,target:'_blank',rel:'noopener'}));list.append(item);}panel.append(list);}
   panel.append(grid,chartArea,out);update();
 }
-let active=0;
+let active=0, first=true;
 function render(){
   active=modules.findIndex(m=>route(m)===location.hash.toLowerCase()); if(active<0)active=0;
   const m=modules[active];
   anchors.forEach((a,i)=>i===active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  $('label').textContent='Pertemuan '+String(m.n).padStart(2,'0');
+  $('label').textContent='Pertemuan '+String(m.n).padStart(2,'0')+' · '+(active+1)+' dari '+modules.length;
+  $('progress').style.width=((active+1)/modules.length*100)+'%';
+  const current=anchors[active];
+  if(nav.scrollWidth>nav.clientWidth)nav.scrollTo?.({left:current.offsetLeft-nav.clientWidth/2+current.offsetWidth/2,behavior:first?'auto':'smooth'});first=false;
   $('title').textContent=m.title; document.title='P'+String(m.n).padStart(2,'0')+' · '+m.title+' | PMB 102';
   chapterGuide(m.n);showPhoto('case',caseImage[m.n],contextCaption[m.n]);
   $('context').textContent=m.context; $('source').href=m.url; $('source').textContent='Buka sumber asli ↗';
@@ -130,7 +138,7 @@ function render(){
   $('interpretation').textContent=interpretations[m.n]||'';
   $('interpretation').hidden=!interpretations[m.n];
   for(const [id,idx] of [['prev',active-1],['next',active+1]]){
-    $(id).hidden=!modules[idx]; if(modules[idx])$(id).href=route(modules[idx]);
+    $(id).hidden=!modules[idx]; if(modules[idx]){$(id).href=route(modules[idx]);$(id+'-title').textContent=modules[idx].short;}
   }
   show(active);
   renderModel(m.n);
