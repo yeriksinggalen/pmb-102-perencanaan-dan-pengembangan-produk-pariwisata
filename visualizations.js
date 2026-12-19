@@ -1,5 +1,5 @@
 const NS='http://www.w3.org/2000/svg';
-const C={ink:'#153947',muted:'#4c6571',border:'#d8e5e7',pale:'#f0f8f7',teal:'#08786d',blue:'#2456a7',orange:'#a14018',light:'#fdf4ec',white:'#fff'};
+const C={ink:'#153947',muted:'#4c6571',border:'#d8e5e7',pale:'#f0f8f7',teal:'#008573',blue:'#2456a7',orange:'#a14018',light:'#fdf4ec',white:'#fff'};
 const nums=new Intl.NumberFormat('id-ID',{maximumFractionDigits:1});
 const nf=v=>nums.format(v);
 const palette=[C.teal,C.blue,C.orange,'#78529e'];
@@ -18,7 +18,7 @@ function canvas(title,desc,w,h){
   const id='pmb-viz-'+(++seq);
   const cap=el('figcaption',title);cap.id=id;Object.assign(cap.style,{fontWeight:'700',color:C.ink,marginBottom:'.35rem'});
   const svg=shape('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-labelledby':id+' '+id+'-desc',preserveAspectRatio:'xMidYMid meet'});
-  Object.assign(svg.style,{display:'block',width:'100%',height:'auto',maxWidth:'760px',margin:'auto'});
+  Object.assign(svg.style,{display:'block',width:'100%',height:'auto',maxWidth:'620px',margin:'auto'});
   const d=shape('desc',{id:id+'-desc'});d.textContent=desc;svg.append(d);
   fig.append(cap,svg);
   return{fig,svg};
@@ -41,11 +41,11 @@ function chart(title,labels,values,max,unit='',ticks=4,style='bars'){
   values.forEach((v,i)=>{
     const x=centers[i],y=base-clamp(v,0,max)*s,col=palette[i%palette.length];
     if(style==='line')svg.append(circ(x,y,7,C.white,{stroke:col,'stroke-width':4}));
-    else svg.append(rc(x-24,y,48,base-y,col,{rx:5}));
+    else{const bar=rc(x-24,y,48,base-y,col,{rx:4}),tip=shape('title');tip.textContent=labels[i]+': '+nf(v)+unit;bar.append(tip);svg.append(bar);}
     svg.append(tx(x,Math.max(y-8,15),nf(v),{'text-anchor':'middle','font-size':16,'font-weight':700}));
     wrap(svg,x,base+22,labels[i],values.length>=4?12:16,{'text-anchor':'middle','font-size':14,fill:C.muted});
   });
-  notes(fig,labels.map((l,i)=>[l+': '+nf(values[i])+unit,palette[i%palette.length]]));return fig;
+return fig;
 }
 function radar(vals){
   const labels=['Atraksi','Aksesibilitas','Amenitas','Kelembagaan'],cx=245,cy=148,r=103;
@@ -55,7 +55,7 @@ function radar(vals){
   labels.forEach((name,i)=>{const [x,y]=pt(i,r);const [lx,ly]=pt(i,r+19);svg.append(line(cx,cy,x,y,C.border));svg.append(tx(lx,ly+5,name,{'text-anchor':i===1?'start':i===3?'end':'middle','font-size':15,'font-weight':700}));});
   svg.append(shape('polygon',{points:vals.map((v,i)=>pt(i,r*v/5).join(',')).join(' '),fill:C.teal,'fill-opacity':.24,stroke:C.teal,'stroke-width':3}));
   vals.forEach((v,i)=>{const [x,y]=pt(i,r*v/5);svg.append(circ(x,y,5,palette[i]));});
-  notes(fig,labels.map((x,i)=>[x+': '+nf(vals[i])+'/5',palette[i]]));para(fig,'Skala penilaian skenario: 0–5, bukan nilai mahasiswa.');return fig;
+  para(fig,'Skala penilaian skenario: 0–5, bukan nilai mahasiswa.');return fig;
 }
 function timeline(v){
   const seg=[v.activity,v.transfer,v.buffer],labels=['Interpretasi','Perpindahan','Jeda/cadangan'],total=seg.reduce((a,b)=>a+b,0),cap=[v.site,v.guides*v.guideMax,v.transport],max=Math.max(total,v.window,1),avail=Math.min(...cap);let x=25;
@@ -81,8 +81,8 @@ function breakEven(v){
   svg.append(path(`M66,${y(v.fixed)} L474,${y(v.fixed+v.variable*xMax)}`,C.orange,4));
   svg.append(path(`M66,${y(0)} L474,${y(v.price*xMax)}`,C.teal,4,{'stroke-dasharray':'8 4'}));
   svg.append(circ(plotX,y(v.fixed+v.variable*v.participants),5,C.orange,{stroke:C.white,'stroke-width':2}),circ(plotX,y(v.price*v.participants),5,C.teal,{stroke:C.white,'stroke-width':2}));
-  if(showBep){const px=x(raw),py=y(v.price*raw);svg.append(circ(px,py,6,C.ink,{stroke:C.white,'stroke-width':2}),tx(clamp(px+15,105,408),clamp(py-10,44,216),'BEP '+nf(raw),{'font-weight':700,'font-size':14}));}
-  notes(fig,[['Biaya: '+fmtRp(v.fixed+v.variable*v.participants),C.orange],['Pendapatan: '+fmtRp(v.price*v.participants),C.teal],['Rencana: '+nf(v.participants)+' peserta',C.muted]]);
+  if(showBep){const px=x(raw),py=y(v.price*raw);svg.append(circ(px,py,6,C.ink,{stroke:C.white,'stroke-width':2}),tx(clamp(px-12,105,408),clamp(py-14,44,216),'BEP '+nf(raw),{'text-anchor':'end','font-weight':700,'font-size':14}));}
+  notes(fig,[['Garis biaya total',C.orange],['Garis pendapatan',C.teal],['Garis vertikal: rencana peserta',C.muted]]);
   para(fig,raw===null?(con===0&&v.fixed===0?'Kedua garis berimpit: biaya dan pendapatan setara untuk setiap jumlah peserta.':'Tidak ada titik impas pada harga dan biaya yang dipilih.'):(showBep?'Titik potong teoretis '+nf(raw)+'. Ambang peserta bulat: '+nf(Math.max(1,Math.ceil(raw)))+'.':'Titik impas berada di luar area grafik: '+nf(Math.ceil(raw))+' peserta.'));return fig;
 }
 function funnel(v){
@@ -97,19 +97,16 @@ function funnel(v){
    else svg.append(line(center-5,y+24,center+5,y+24,col,3));
    svg.append(line(283,y+27,307,y+27,C.border,2),tx(314,y+23,labels[i],{'font-weight':700}),tx(314,y+46,nf(values[i])+' orang',{'font-size':15}));
  }
- notes(fig,labels.map((l,i)=>[l+': '+nf(values[i]),palette[i]]));para(fig,'Lebar bagian atas tiap tahap proporsional terhadap jumlah yang melihat promosi.');return fig;
+para(fig,'Lebar bagian atas tiap tahap proporsional terhadap jumlah yang melihat promosi.');return fig;
 }
 function cards(title,rows,layout='alur'){
- const n=rows.length,w=500,h=24+n*66;
- const {fig,svg}=canvas(title,rows.map(([l,t])=>l+': '+t).join('; '),w,h);
- rows.forEach(([l,text],i)=>{const yy=10+i*66,k=palette[i%palette.length];if(i<n-1)svg.append(line(34,yy+48,34,yy+70,C.border,3));
-   svg.append(rc(12,yy,474,53,i%2?C.pale:'#f5f8fc',{rx:9}));svg.append(circ(34,yy+26,14,k));svg.append(tx(34,yy+31,layout==='compare'?'•':i+1,{'text-anchor':'middle',fill:C.white,'font-size':14,'font-weight':700}));
-   svg.append(tx(59,yy+20,l,{'font-size':16,'font-weight':700}));
-   const excerpt=text.length>59?text.slice(0,59).replace(/\s+\S*$/,'')+'…':text;
-   svg.append(tx(59,yy+41,excerpt,{'font-size':14,fill:C.muted}));
- });
- const list=el(layout==='compare'?'ul':'ol');Object.assign(list.style,{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,12rem),1fr))',gap:'.45rem',listStyle:'none',padding:'0',margin:'.65rem 0 0'});
- rows.forEach(([l,t],i)=>{const li=el('li');Object.assign(li.style,{border:'1px solid '+C.border,borderInlineStart:'3px solid '+palette[i%palette.length],borderRadius:'.45rem',padding:'.48rem .58rem',fontSize:'.9rem',color:C.ink,overflowWrap:'anywhere'});li.append(el('strong',l),el('div',t));list.append(li);});fig.append(list);return fig;
+ const fig=el('figure');fig.className='pmb-viz';fig.pmbRows=rows;
+ Object.assign(fig.style,{margin:'1rem 0',padding:'clamp(.75rem,2vw,1rem)',background:C.white,border:'1px solid '+C.border,borderRadius:'1rem',minWidth:'0'});
+ const cap=el('figcaption',title);Object.assign(cap.style,{fontWeight:'700',color:C.ink,marginBottom:'.55rem'});
+ const list=el(layout==='compare'?'ul':'ol');list.className='pmb-cards pmb-cards-'+layout;
+ rows.forEach(([l,t],i)=>{const li=el('li'),mark=el('span',layout==='compare'?'':String(i+1));mark.className='pmb-card-mark';mark.style.background=palette[i%palette.length];
+  const body=el('div');body.append(el('strong',l.charAt(0).toUpperCase()+l.slice(1)),el('span',t));li.append(mark,body);list.append(li);});
+ fig.append(cap,list);return fig;
 }
 function cycle(stage){
  const rows=[['Perkenalan','Uji minat dan proposisi nilai'],['Pertumbuhan','Lindungi mutu sambil menambah kapasitas'],['Kematangan','Perbarui pembeda dan titik layanan'],['Penurunan','Bedakan kejenuhan produk dari musim']];
